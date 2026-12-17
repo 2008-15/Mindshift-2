@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MINDSHIFT</title>
+<meta name="description" content="MINDSHIFT is a 100-level space puzzle. Rotate tiles to connect the energy source to the destination.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%9A%80%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#020718;color:white;font-family:Arial,sans-serif;min-height:100vh}
+button{font:inherit;color:white;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex}
+/* SPACE BACKGROUND */
+.space{
+position:relative;overflow:hidden;
+background:radial-gradient(ellipse at 50% 110%,#172c66 0%,#080e2d 40%,#020514 80%);
+isolation:isolate;
+}
+.space:before{
+content:"";position:absolute;inset:0;z-index:-1;
+background-image:
+radial-gradient(2px 2px at 20px 30px,#fff,transparent),
+radial-gradient(1px 1px at 90px 80px,#fff,transparent),
+radial-gradient(2px 2px at 150px 160px,#8beaff,transparent),
+radial-gradient(1px 1px at 250px 40px,#fff,transparent),
+radial-gradient(2px 2px at 350px 120px,#fff,transparent),
+radial-gradient(1px 1px at 450px 210px,#a6caff,transparent);
+background-size:500px 300px;
+animation:stars 35s linear infinite;
+}
+@keyframes stars{from{transform:translateY(0)}to{transform:translateY(300px)}}
+.planet{position:absolute;border-radius:50%;pointer-events:none}
+.planet.one{
+width:180px;height:180px;right:9%;top:15%;
+background:radial-gradient(circle at 30% 30%,#a9eaff,#2854a8 45%,#080c30 75%);
+box-shadow:0 0 60px #1768ff88;
+}
+.planet.two{
+width:85px;height:85px;left:12%;bottom:20%;
+background:radial-gradient(circle at 30% 30%,#ffd7b1,#b84d80 50%,#25113e);
+box-shadow:0 0 45px #e24caa77;
+}
+.planet.three{
+width:35px;height:35px;left:43%;top:17%;
+background:radial-gradient(circle at 30% 30%,#fff,#7e9cff 55%,#1b2364);
+box-shadow:0 0 30px #6c8cff;
+}
+.planet.one:after{
+content:"";position:absolute;width:250px;height:55px;
+border:5px solid #9b9eff88;border-radius:50%;
+left:-35px;top:62px;transform:rotate(-20deg);
+}
+.space-content{
+position:relative;z-index:2;width:100%;display:flex;
+flex-direction:column;align-items:center;justify-content:center;
+text-align:center;padding:35px 20px;
+}
+.brand-small{
+position:absolute;top:25px;left:30px;letter-spacing:3px;
+font-size:12px;color:#8beaff;font-weight:bold;
+}
+.logo{
+font-size:clamp(48px,9vw,100px);font-weight:1000;font-style:italic;
+letter-spacing:7px;text-shadow:0 0 12px white,0 0 30px #00bfff,0 0 65px #793dff;
+}
+.tagline{color:#83eaff;letter-spacing:3px;font-size:12px;margin-top:12px}
+.home-description{
+max-width:500px;color:#b8c9eb;line-height:1.7;
+font-size:14px;margin:30px 0;
+}
+.main-button{
+padding:17px 55px;border:1px solid #70efff;border-radius:7px;
+background:linear-gradient(100deg,#0755ae,#7625b7);
+font-weight:bold;letter-spacing:3px;font-size:17px;
+box-shadow:0 0 20px #007bff99;transition:.2s;
+}
+.main-button:hover{transform:scale(1.06);box-shadow:0 0 35px #00d9ff}
+.version{
+position:absolute;bottom:20px;font-size:11px;
+color:#7894bd;letter-spacing:2px;
+}
+/* MENU */
+.menu-content{
+max-width:600px;margin:auto;width:100%;padding:35px 22px;
+text-align:center;position:relative;z-index:2;
+}
+.menu-title{
+font-size:48px;font-weight:1000;font-style:italic;
+letter-spacing:5px;text-shadow:0 0 15px #00cfff;margin-bottom:8px;
+}
+.menu-subtitle{color:#83dfff;font-size:12px;letter-spacing:3px;margin-bottom:35px}
+.menu-button{
+display:block;width:100%;max-width:360px;margin:13px auto;padding:17px;
+border:1px solid #168dff;border-radius:8px;
+background:linear-gradient(100deg,#071f4cdd,#32136bdd);
+font-weight:bold;letter-spacing:2px;font-size:15px;
+box-shadow:0 0 15px #006bff44;transition:.2s;
+}
+.menu-button:hover{border-color:#8af5ff;box-shadow:0 0 22px #00cfff;transform:translateY(-2px)}
+.back-button{
+margin-top:22px;background:transparent;border:1px solid #627da8;
+border-radius:7px;padding:12px 28px;
+}
+/* GAME */
+#gameScreen{display:none;flex-direction:column}
+#gameScreen.active{display:flex}
+.game-topbar{
+display:flex;justify-content:space-between;align-items:center;
+padding:15px 22px;gap:10px;
+}
+.brand{font-weight:bold;letter-spacing:3px;color:#9deaff;font-size:13px}
+.iconbtn{
+background:#071c43;border:1px solid #00cfff;border-radius:50%;
+width:42px;height:42px;font-size:19px;
+}
+.game-heading{text-align:center;margin:12px 0 25px}
+.game-logo{
+font-size:55px;font-weight:1000;font-style:italic;letter-spacing:5px;
+text-shadow:0 0 10px white,0 0 25px #00bfff,0 0 45px purple;
+}
+.game-tagline{color:#6ceaff;letter-spacing:2px;font-size:12px;margin-top:8px}
+.layout{
+max-width:1400px;margin:auto;padding:10px 20px;
+display:grid;grid-template-columns:220px minmax(350px,1fr) 220px;
+gap:18px;align-items:center;width:100%;
+}
+.panel{
+background:#031532ef;border:1px solid #00bfff;border-radius:14px;
+padding:16px;box-shadow:0 0 18px #007bff77;margin-bottom:14px;
+}
+.panel h2{
+font-size:16px;border-bottom:1px solid #168dff;
+padding-bottom:10px;color:#bdefff;
+}
+.muted{font-size:12px;color:#9ac8e9}
+.level{font-size:40px;font-weight:bold;color:white}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:18px 0}
+.stats strong{display:block;font-size:23px;margin-top:5px}
+#time{color:#00ffb3}
+#time.urgent{color:#ff4242;text-shadow:0 0 12px red}
+.progress{height:9px;background:#071a3d;border-radius:10px;overflow:hidden;margin-top:8px}
+.progress span{
+display:block;height:100%;background:linear-gradient(90deg,#00d9ff,purple);width:1%;
+}
+.mission{text-align:center;font-size:13px;line-height:1.6}
+.board-wrap{
+padding:12px;background:#031532ee;border:2px solid #00cfff;
+border-radius:18px;box-shadow:0 0 20px #00bfff,0 0 40px #003fff;
+}
+.lives{
+display:flex;justify-content:center;align-items:center;gap:12px;
+min-height:42px;margin-bottom:10px;font-size:25px;letter-spacing:4px;
+}
+.life-lost{filter:grayscale(1);opacity:.25}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tile{
+aspect-ratio:1;min-width:0;background:linear-gradient(145deg,#09254a,#020c25);
+border:1px solid #087cff;border-radius:8px;display:grid;place-items:center;
+overflow:hidden;transition:.15s;position:relative;
+}
+.tile:hover{filter:brightness(1.5);transform:scale(1.03)}
+.tile:disabled{cursor:not-allowed}
+.tile.keyboard-selected{
+outline:3px solid #ffe34d;
+outline-offset:2px;
+box-shadow:0 0 18px #ffe34d;
+}
+.pipe{width:80%;height:80%;filter:drop-shadow(0 0 5px #00d9ff)}
+.pipe svg{width:100%;height:100%}
+.pipe path{
+fill:none;stroke:#62eaff;stroke-width:8;
+stroke-linecap:round;stroke-linejoin:round;
+}
+.source{border-color:#00ff91!important;box-shadow:0 0 12px #00ff91}
+.destination{border-color:#ffbd24!important;box-shadow:0 0 12px #ffbd24}
+.source path{stroke:#00ff91}
+.destination path{stroke:#ffca35}
+.blocked{background:#263044;border-color:#77869b}
+.blocked:after{content:"✕";font-size:35px;color:#8793a6}
+.junction{border-color:#d05cff;box-shadow:inset 0 0 12px #8c24c9}
+.junction path{stroke:#e5a2ff}
+.decoy{border-color:#ff8b32;box-shadow:inset 0 0 10px #ff6a00}
+.decoy path{stroke:#ff9b45}
+.broken{background:#210c19!important;border-color:#ff3030!important}
+.broken:after{
+content:"✕";position:absolute;color:#ff3030;font-size:32px;
+font-weight:bold;text-shadow:0 0 12px red;
+}
+.selected-broken{border:3px solid #ffe34d!important;box-shadow:0 0 18px #ffe34d!important}
+.cracking{animation:crack .4s ease}
+@keyframes crack{
+0%{transform:scale(1)}25%{transform:rotate(-8deg) scale(.9)}
+50%{transform:rotate(8deg) scale(.8)}75%{transform:scale(1.08)}
+100%{transform:scale(.9);opacity:.5}
+}
+.action{
+width:100%;padding:12px;margin-top:9px;border:1px solid #00cfff;
+border-radius:8px;background:linear-gradient(90deg,#0750a5,#06336f);font-weight:bold;
+}
+.purple{background:linear-gradient(90deg,#7b16ba,#3c0d82);border-color:#d05cff}
+.green{background:linear-gradient(90deg,#008d69,#00533f);border-color:#00ffae}
+.gold{background:linear-gradient(90deg,#a87900,#634300);border-color:#ffdf50}
+.restore{background:linear-gradient(90deg,#a52335,#570d24);border-color:#ff526b}
+.legend{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:13px}
+.swatch{
+width:34px;height:34px;border:1px solid #00bfff;border-radius:6px;
+display:grid;place-items:center;color:#6beaff;font-size:22px;
+}
+.tip,.shop-info{font-size:12px;color:#a9d6f5;line-height:1.6}
+.shop-status{font-size:11px;color:#ffe34d;margin-top:5px}
+.toast{
+position:fixed;bottom:25px;left:50%;transform:translateX(-50%);
+background:#061a3d;border:1px solid #00d9ff;padding:14px 22px;
+border-radius:10px;box-shadow:0 0 20px #00bfff;display:none;
+z-index:110;text-align:center;max-width:90%;
+}
+.overlay{
+position:fixed;inset:0;background:#010611ed;display:none;
+align-items:center;justify-content:center;z-index:100;padding:20px;
+}
+.overlay-box{
+width:100%;max-width:480px;text-align:center;padding:35px 25px;
+background:linear-gradient(145deg,#101b3c,#030b20);
+border:2px solid #ff3030;border-radius:18px;box-shadow:0 0 30px #ff202088;
+}
+.failed-title{font-size:42px;font-weight:1000;color:#ff3434;text-shadow:0 0 20px red;margin-bottom:12px}
+.failed-text{color:#b6c9e8;line-height:1.7;font-size:14px}
+.restart-failed{
+margin-top:22px;padding:15px 25px;width:100%;border:1px solid #ff5a5a;
+border-radius:9px;background:linear-gradient(90deg,#c00026,#71001b);
+font-weight:bold;font-size:16px;
+}
+/* INFORMATION MODALS */
+.info-box{
+width:100%;max-width:460px;max-height:85vh;overflow-y:auto;
+background:#071633;border:1px solid #00cfff;border-radius:15px;
+padding:25px;text-align:center;box-shadow:0 0 30px #006bff77;
+}
+.info-box h2{color:#9deaff}
+.info-box p{color:#c2d5ef;line-height:1.7;font-size:14px}
+.info-box button{margin-top:15px}
+.setting-row{
+display:flex;justify-content:space-between;align-items:center;
+gap:12px;text-align:left;margin:12px 0;padding:10px;
+background:#0a2045;border:1px solid #164c83;border-radius:8px;
+color:#d5eaff;font-size:13px;
+}
+.setting-row button{
+margin:0;padding:8px 12px;background:#0750a5;
+border:1px solid #00cfff;border-radius:6px;font-size:12px;
+}
+.setting-row input{accent-color:#00cfff}
+.setting-note{font-size:12px;color:#9ac8e9;line-height:1.5}
+.key-button{min-width:90px}
+@media(max-width:850px){
+.layout{grid-template-columns:1fr}
+.left,.right{display:none}
+.board-wrap{max-width:550px;margin:auto;width:100%}
+.game-logo{font-size:40px}
+}
+</style>
+</head>
+<body>
+<!-- HOME SCREEN -->
+<section id="homeScreen" class="screen active space">
+<div class="planet one"></div>
+<div class="planet two"></div>
+<div class="planet three"></div>
+<div class="brand-small">MINDSHIFT // SPACE DIVISION</div>
+<div class="space-content">
+<div class="logo">MINDSHIFT</div>
+<div class="tagline">ENTER THE UNKNOWN. CONNECT THE IMPOSSIBLE.</div>
+<p class="home-description">
+Explore a mysterious energy network hidden in the depths of space.
+Every tile holds a secret. Every decision matters.
+</p>
+<button class="main-button" id="openMenu">MENU</button>
+</div>
+<div class="version">NEURAL PUZZLE SYSTEM // VERSION 1.0</div>
+</section>
+<!-- MENU SCREEN -->
+<section id="menuScreen" class="screen space">
+<div class="planet one"></div>
+<div class="planet two"></div>
+<div class="planet three"></div>
+<div class="menu-content">
+<div class="menu-title">MINDSHIFT</div>
+<div class="menu-subtitle">MAIN MENU // SELECT YOUR DESTINATION</div>
+<button class="menu-button" id="playGame">🚀 PLAY</button>
+<button class="menu-button" id="howToPlay">🎮 HOW TO PLAY</button>
+<button class="menu-button" id="openSettings">⚙ SETTINGS</button>
+<button class="menu-button" id="openAchievements">🏆 ACHIEVEMENTS</button>
+<button class="back-button" id="backHome">↩ BACK TO HOME</button>
+</div>
+</section>
+<!-- GAME SCREEN -->
+<section id="gameScreen" class="screen">
+<div class="game-topbar">
+<div class="brand">MINDSHIFT // NEURAL PUZZLE SYSTEM</div>
+<div>
+<button class="iconbtn" id="musicBtn">♫</button>
+<button class="iconbtn" id="soundBtn">🔊</button>
+<button class="iconbtn" id="helpBtn">?</button>
+<button class="iconbtn" id="gameMenuBtn">⌂</button>
+</div>
+</div>
+<header class="game-heading">
+<div class="game-logo">MINDSHIFT</div>
+<div class="game-tagline">EVERY TILE HAS A SECRET. EVERY MOVE HAS A CONSEQUENCE.</div>
+</header>
+<main class="layout">
+<aside class="left">
+<div class="panel">
+<h2>PLAYER STATUS</h2>
+<div class="muted">CURRENT LEVEL</div>
+<div class="level" id="level">01 / 100</div>
+<div class="stats">
+<div><span class="muted">⭐ SCORE</span><strong id="score">0</strong></div>
+<div><span class="muted">🪙 COINS</span><strong id="coins">0</strong></div>
+<div><span class="muted">◷ TIME LEFT</span><strong id="time">00:45</strong></div>
+<div><span class="muted">↻ MOVES</span><strong id="moves">0</strong></div>
+</div>
+<div class="muted">CAMPAIGN PROGRESS <span id="percent">1%</span></div>
+<div class="progress"><span id="progress"></span></div>
+</div>
+<div class="panel mission">
+<h2>MISSION</h2>
+Connect the green energy source to the golden destination. Some tiles require three connections. Watch out for decoys and broken tiles.
+</div>
+</aside>
+<div class="board-wrap">
+<div class="lives" id="lives"></div>
+<div class="board" id="board"></div>
+</div>
+<aside class="right">
+<div class="panel">
+<h2>TILE DATABASE</h2>
+<div class="legend"><div class="swatch">━</div>Straight tile</div>
+<div class="legend"><div class="swatch">╰</div>Corner tile</div>
+<div class="legend"><div class="swatch" style="color:#d05cff">✣</div>Three-way junction</div>
+<div class="legend"><div class="swatch" style="color:#ff9b45">?</div>Decoy tile</div>
+<div class="legend"><div class="swatch" style="color:#00ff91">◉</div>Energy source</div>
+<div class="legend"><div class="swatch" style="color:#ffbd24">◎</div>Destination</div>
+<div class="legend"><div class="swatch">✕</div>Blocked tile</div>
+</div>
+<div class="panel">
+<h2>CONTROLS</h2>
+<div class="tip">
+Click a blue tile to rotate it clockwise.<br><br>
+Rotate a route tile until it reaches the correct position.<br><br>
+Rotating an already-correct tile or clicking a decoy costs one life.<br><br>
+Three-way junctions must connect three directions.
+</div>
+<button class="action" id="restart" disabled>↻ RESTART LOCKED</button>
+<button class="action purple" id="hint">✦ HINT</button>
+<button class="action green" id="check">✓ CHECK PATH</button>
+<button class="action" id="next" style="display:none">NEXT LEVEL ➜</button>
+</div>
+<div class="panel">
+<h2>🪙 COIN SHOP</h2>
+<div class="shop-info">
+❤️ Buy one life: <b>100 coins</b><br>
+🔧 Restore one broken tile: <b>150 coins</b><br><br>
+Each purchase is available only once per mission.
+</div>
+<button class="action gold" id="buyLife">❤️ BUY 1 LIFE — 100</button>
+<div class="shop-status" id="lifeShopStatus">Available once per mission</div>
+<button class="action restore" id="restoreTile">🔧 RESTORE TILE — 150</button>
+<div class="shop-status" id="restoreShopStatus">Select a broken route tile first</div>
+</div>
+</aside>
+</main>
+</section>
+<div class="toast" id="toast"></div>
+<!-- FAILURE -->
+<div class="overlay" id="failureOverlay">
+<div class="overlay-box">
+<div class="failed-title">MISSION FAILED</div>
+<div class="failed-text" id="failureMessage"></div>
+<button class="restart-failed" id="failureRestart">↻ RESTART MISSION</button>
+</div>
+</div>
+<!-- INFORMATION MODAL -->
+<div class="overlay" id="infoOverlay">
+<div class="info-box">
+<h2 id="infoTitle">INFORMATION</h2>
+<div id="infoText"></div>
+<button class="main-button" id="closeInfo">CLOSE</button>
+</div>
+</div>
+<script>
+/* SCREEN NAVIGATION */
+const screens={
+home:document.getElementById("homeScreen"),
+menu:document.getElementById("menuScreen"),
+game:document.getElementById("gameScreen")
+};
+function showScreen(name){
+Object.values(screens).forEach(s=>s.classList.remove("active"));
+screens[name].classList.add("active");
+}
+document.getElementById("openMenu").onclick=()=>showScreen("menu");
+document.getElementById("backHome").onclick=()=>showScreen("home");
+document.getElementById("playGame").onclick=()=>{
+if(!gameStarted){
+makePuzzle();
+gameStarted=true;
+}
+showScreen("game");
+};
+document.getElementById("gameMenuBtn").onclick=()=>{
+if(!won&&!failed)clearInterval(timer);
+showScreen("menu");
+};
+/* INFORMATION MODAL */
+function showInfo(title,content){
+document.getElementById("infoTitle").textContent=title;
+document.getElementById("infoText").innerHTML=content;
+document.getElementById("infoOverlay").style.display="flex";
+}
+document.getElementById("closeInfo").onclick=()=>{
+document.getElementById("infoOverlay").style.display="none";
+};
+/* HOW TO PLAY */
+document.getElementById("howToPlay").onclick=()=>{
+showInfo("HOW TO PLAY",`
+<p><b>MISSION OBJECTIVE</b><br>
+Connect the green energy source to the golden destination by correctly aligning the tiles.</p>
+<p><b>MOUSE CONTROLS</b><br>
+Click a blue route tile to rotate it clockwise.</p>
+<p><b>KEYBOARD CONTROLS</b><br>
+Use W, A, S, D or the arrow keys to move your selection around the board.<br>
+Press ENTER or SPACE to rotate the selected tile.<br>
+Press H to use your hint.<br>
+Press C to check the path.<br>
+Press ESC to pause and return to the menu.</p>
+<p><b>IMPORTANT RULES</b><br>
+You have five hearts per mission.<br>
+Rotating an already-correct tile costs one heart.<br>
+Clicking a decoy costs one heart.<br>
+Three-way junctions must connect three directions.</p>
+<p><b>HINTS AND COINS</b><br>
+You receive one hint per mission.<br>
+Complete missions to earn coins.<br>
+Buy one life for 100 coins or restore one broken tile for 150 coins. Each purchase is available once per mission.</p>
+<p><b>WINNING</b><br>
+Connect the complete network before time runs out, then press CHECK PATH to complete the level.</p>
+`);
+};
+/* SETTINGS AND CUSTOM CONTROLS */
+const defaultControls={
+up:"ArrowUp",
+down:"ArrowDown",
+left:"ArrowLeft",
+right:"ArrowRight",
+rotate:"Enter",
+hint:"h",
+check:"c",
+pause:"Escape"
+};
+let controls={...defaultControls};
+try{
+const saved=JSON.parse(localStorage.getItem("mindshiftControls"));
+if(saved)controls={...defaultControls,...saved};
+}catch(e){}
+let musicOn=false;
+let soundOn=true;
+let waitingForControl=null;
+const controlNames={
+up:"Move selection up",
+down:"Move selection down",
+left:"Move selection left",
+right:"Move selection right",
+rotate:"Rotate selected tile",
+hint:"Use hint",
+check:"Check path",
+pause:"Pause / menu"
+};
+function keyLabel(key){
+const names={
+ArrowUp:"↑ Arrow Up",
+ArrowDown:"↓ Arrow Down",
+ArrowLeft:"← Arrow Left",
+ArrowRight:"→ Arrow Right",
+" ":"Space",
+Escape:"Esc"
+};
+return names[key]||key.toUpperCase();
+}
+function saveControls(){
+try{localStorage.setItem("mindshiftControls",JSON.stringify(controls));}catch(e){}
+}
+function renderSettings(){
+let html=`
+<p class="setting-note">Change the keyboard keys used to control MINDSHIFT. Select a control, then press the new key you want to use.</p>
+<div class="setting-row">
+<span>Electronic funk music</span>
+<input id="settingMusic" type="checkbox" ${musicOn?"checked":""}>
+</div>
+<div class="setting-row">
+<span>Sound effects</span>
+<input id="settingSound" type="checkbox" ${soundOn?"checked":""}>
+</div>
+<h3 style="color:#9deaff;text-align:left;margin-top:22px">KEYBOARD CONTROLS</h3>
+<div id="controlRows">
+`;
+for(const action in controlNames){
+html+=`
+<div class="setting-row">
+<span>${controlNames[action]}</span>
+<button class="key-button" data-control="${action}">${keyLabel(controls[action])}</button>
+</div>`;
+}
+html+=`
+</div>
+<p class="setting-note" id="keyMessage">WASD or arrow keys move around the board. Enter or Space rotates a tile.</p>
+<button class="action purple" id="resetControls">RESET DEFAULT CONTROLS</button>
+`;
+showInfo("SETTINGS",html);
+document.getElementById("settingMusic").onchange=e=>{
+setMusic(e.target.checked);
+};
+document.getElementById("settingSound").onchange=e=>{
+soundOn=e.target.checked;
+document.getElementById("soundBtn").textContent=soundOn?"🔊":"🔇";
+};
+document.querySelectorAll("[data-control]").forEach(button=>{
+button.onclick=()=>{
+waitingForControl=button.dataset.control;
+document.getElementById("keyMessage").textContent=
+"Press the new key for: "+controlNames[waitingForControl];
+button.textContent="PRESS A KEY...";
+};
+});
+document.getElementById("resetControls").onclick=()=>{
+controls={...defaultControls};
+saveControls();
+renderSettings();
+toast("DEFAULT CONTROLS RESTORED");
+};
+}
+document.getElementById("openSettings").onclick=renderSettings;
+document.getElementById("openAchievements").onclick=()=>{
+showInfo("ACHIEVEMENTS",`
+<p>🚀 FIRST CONNECTION — Complete your first mission.</p>
+<p>🧠 NEURAL THINKER — Complete 10 missions.</p>
+<p>⭐ SPACE EXPLORER — Reach level 25.</p>
+<p>🏆 MASTER MIND — Reach level 100.</p>
+<p>Achievement tracking is coming in a future update.</p>
+`);
+};
+/* GAME ENGINE */
+const N=5;
+const board=document.getElementById("board");
+let tiles=[];
+let solution=[];
+let solutionEdges=[];
+let level=1;
+let moves=0;
+let score=0;
+let coins=0;
+let timeLeft=45;
+let elapsedSeconds=0;
+let timer=null;
+let won=false;
+let failed=false;
+let gameStarted=false;
+let lives=5;
+let hintsLeft=1;
+let boughtLifeThisMission=false;
+let restoredTileThisMission=false;
+let selectedBrokenTile=null;
+let selectedIndex=0;
+let failureReason="TIME EXPIRED!";
+function missionTime(){
+return Math.max(20,45-Math.floor(level/5)*2);
+}
+function formatTime(seconds){
+return String(Math.floor(seconds/60)).padStart(2,"0")+":"+
+String(seconds%60).padStart(2,"0");
+}
+function rotateMask(mask){
+return ((mask<<1)&15)|(mask>>3);
+}
+function maskFor(type,rotation){
+let mask=
+type==="line"?5:
+type==="corner"?3:
+type==="junction"?7:
+type==="end"?1:
+type==="cross"?15:0;
+for(let i=0;i<rotation;i++)mask=rotateMask(mask);
+return mask;
+}
+function direction(a,b){
+let ar=Math.floor(a/N),ac=a%N;
+let br=Math.floor(b/N),bc=b%N;
+if(br<ar)return 0;
+if(bc>ac)return 1;
+if(br>ar)return 2;
+return 3;
+}
+function opposite(d){return (d+2)%4}
+function getNeighbors(index){
+let r=Math.floor(index/N),c=index%N,out=[];
+if(r>0)out.push(index-N);
+if(c<N-1)out.push(index+1);
+if(r<N-1)out.push(index+N);
+if(c>0)out.push(index-1);
+return out;
+}
+function rotationFor(type,required){
+for(let x=0;x<4;x++){
+if(maskFor(type,x)===required)return x;
+}
+return 0;
+}
+function makePuzzle(){
+clearInterval(timer);
+moves=0;
+won=false;
+failed=false;
+elapsedSeconds=0;
+lives=5;
+hintsLeft=1;
+boughtLifeThisMission=false;
+restoredTileThisMission=false;
+selectedBrokenTile=null;
+selectedIndex=0;
+timeLeft=missionTime();
+document.getElementById("failureOverlay").style.display="none";
+document.getElementById("next").style.display="none";
+document.getElementById("restart").disabled=true;
+document.getElementById("restart").textContent="↻ RESTART LOCKED";
+document.getElementById("hint").disabled=false;
+document.getElementById("hint").textContent="✦ HINT";
+document.getElementById("check").disabled=false;
+document.getElementById("time").textContent=formatTime(timeLeft);
+document.getElementById("time").classList.remove("urgent");
+/* Generate route */
+let path=[0];
+let r=0,c=0;
+while(r<N-1||c<N-1){
+if(r===N-1)c++;
+else if(c===N-1)r++;
+else if(Math.random()<.5)r++;
+else c++;
+path.push(r*N+c);
+}
+let pathSet=new Set(path);
+tiles=Array.from({length:N*N},()=>({
+type:"line",rot:Math.floor(Math.random()*4),broken:false
+}));
+solution=[...path];
+solutionEdges=[];
+path.forEach((idx,k)=>{
+let required=0;
+if(k>0)required|=1<<direction(idx,path[k-1]);
+if(k<path.length-1)required|=1<<direction(idx,path[k+1]);
+let type=(required===5||required===10)?"line":"corner";
+let correct=rotationFor(type,required);
+let startingRotation=(correct+1+Math.floor(Math.random()*3))%4;
+tiles[idx]={
+type,rot:startingRotation,correct,broken:false,route:true
+};
+});
+tiles[0]={type:"source",rot:0,broken:false,correct:0,route:true};
+tiles[N*N-1]={type:"destination",rot:0,broken:false,correct:0,route:true};
+/* Junction */
+if(level>=5){
+let possible=[];
+for(let k=1;k<path.length-1;k++){
+let idx=path[k];
+let available=getNeighbors(idx).filter(n=>!pathSet.has(n));
+if(available.length)possible.push({idx,position:k,branch:available[0]});
+}
+if(possible.length){
+let chosen=possible[Math.floor(Math.random()*possible.length)];
+let idx=chosen.idx,branch=chosen.branch,k=chosen.position;
+let required=0;
+required|=1<<direction(idx,path[k-1]);
+required|=1<<direction(idx,path[k+1]);
+let extraDirection=direction(idx,branch);
+required|=1<<extraDirection;
+let correct=rotationFor("junction",required);
+tiles[idx]={
+type:"junction",
+rot:(correct+1+Math.floor(Math.random()*3))%4,
+correct,broken:false,route:true
+};
+let branchDirection=opposite(extraDirection);
+let branchCorrect=rotationFor("end",1<<branchDirection);
+tiles[branch]={
+type:"end",
+rot:(branchCorrect+1+Math.floor(Math.random()*3))%4,
+correct:branchCorrect,
+broken:false,
+branch:true
+};
+solutionEdges.push([idx,branch]);
+}
+}
+/* Obstacles */
+let candidates=tiles.map((_,i)=>i).filter(i=>!pathSet.has(i)&&!tiles[i].branch);
+let blocked=Math.min(Math.floor(level/4)+1,Math.floor(candidates.length/2));
+for(let i=0;i<blocked;i++){
+if(!candidates.length)break;
+let j=Math.floor(Math.random()*candidates.length);
+let idx=candidates.splice(j,1)[0];
+tiles[idx]={type:"blocked",rot:0,broken:false};
+}
+/* Decoys */
+if(level>=10){
+let choices=tiles.map((_,i)=>i).filter(i=>
+!pathSet.has(i)&&!tiles[i].branch&&tiles[i].type!=="blocked"
+);
+let count=Math.min(1+Math.floor(level/15),4);
+for(let i=0;i<count&&choices.length;i++){
+let j=Math.floor(Math.random()*choices.length);
+let idx=choices.splice(j,1)[0];
+tiles[idx]={type:"decoy",rot:Math.floor(Math.random()*4),broken:false};
+}
+}
+render();
+updateStats();
+startTimer();
+}
+function render(){
+board.innerHTML="";
+tiles.forEach((t,i)=>{
+let button=document.createElement("button");
+button.className="tile";
+if(t.type==="source")button.classList.add("source");
+if(t.type==="destination")button.classList.add("destination");
+if(t.type==="blocked")button.classList.add("blocked");
+if(t.type==="junction")button.classList.add("junction");
+if(t.type==="decoy")button.classList.add("decoy");
+if(t.broken)button.classList.add("broken");
+if(selectedBrokenTile===i)button.classList.add("selected-broken");
+if(selectedIndex===i)button.classList.add("keyboard-selected");
+if(t.type!=="blocked"&&!t.broken){
+let wrap=document.createElement("div");
+wrap.className="pipe";
+wrap.style.transform=`rotate(${t.rot*90}deg)`;
+let shape="";
+if(t.type==="source")shape="M50 50 L95 50 M50 50 L50 95";
+else if(t.type==="destination")shape="M50 50 L50 5 M50 50 L5 50";
+else if(t.type==="line")shape="M50 5 L50 95";
+else if(t.type==="junction")shape="M50 50 L50 5 M50 50 L95 50 M50 50 L50 95";
+else if(t.type==="end")shape="M50 50 L50 5";
+else if(t.type==="cross")shape="M50 5 L50 95 M5 50 L95 50";
+else shape="M50 5 L50 50 L95 50";
+wrap.innerHTML=`<svg viewBox="0 0 100 100"><path d="${shape}"/></svg>`;
+button.appendChild(wrap);
+}
+if(t.broken){
+button.disabled=won||failed||restoredTileThisMission||
+t.correct===undefined||t.type==="source"||t.type==="destination";
+button.onclick=()=>selectBrokenTile(i);
+}else{
+button.disabled=t.type==="blocked"||t.type==="source"||
+t.type==="destination"||won||failed;
+button.onclick=()=>{
+selectedIndex=i;
+moveTile(i);
+};
+}
+board.appendChild(button);
+});
+}
+function selectBrokenTile(index){
+if(won||failed)return;
+if(restoredTileThisMission){
+toast("YOU HAVE ALREADY RESTORED A TILE THIS MISSION!");
+return;
+}
+let t=tiles[index];
+if(!t||!t.broken||t.correct===undefined){
+toast("THIS TILE CANNOT BE RESTORED!");
+return;
+}
+selectedBrokenTile=index;
+render();
+updateShop();
+toast("BROKEN TILE SELECTED. PRESS RESTORE TILE.");
+}
+function buyLife(){
+if(won||failed)return;
+if(boughtLifeThisMission){toast("YOU HAVE ALREADY BOUGHT YOUR LIFE THIS MISSION!");return}
+if(lives>=5){toast("LOSE A HEART BEFORE BUYING AN EXTRA LIFE!");return}
+if(coins<100){toast("NOT ENOUGH COINS! YOU NEED 100.");return}
+coins-=100;
+lives++;
+boughtLifeThisMission=true;
+updateStats();
+playWin();
+toast("LIFE PURCHASED! ONE HEART RESTORED.");
+}
+function restoreTile(){
+if(won||failed)return;
+if(restoredTileThisMission){toast("YOU HAVE ALREADY RESTORED A TILE THIS MISSION!");return}
+if(selectedBrokenTile===null){toast("SELECT A BROKEN TILE ON THE BOARD FIRST!");return}
+if(coins<150){toast("NOT ENOUGH COINS! YOU NEED 150.");return}
+let t=tiles[selectedBrokenTile];
+if(!t||!t.broken||t.correct===undefined){
+toast("SELECT A RESTORABLE BROKEN ROUTE TILE.");
+return;
+}
+coins-=150;
+t.broken=false;
+t.rot=t.correct;
+restoredTileThisMission=true;
+selectedBrokenTile=null;
+moves++;
+render();
+updateStats();
+playWin();
+toast("TILE RESTORED! IT IS BACK IN ITS CORRECT POSITION.");
+}
+function updateShop(){
+let lifeButton=document.getElementById("buyLife");
+let restoreButton=document.getElementById("restoreTile");
+let lifeStatus=document.getElementById("lifeShopStatus");
+let restoreStatus=document.getElementById("restoreShopStatus");
+if(boughtLifeThisMission){
+lifeButton.textContent="✓ LIFE PURCHASED";
+lifeButton.disabled=true;
+lifeStatus.textContent="Used for this mission";
+}else{
+lifeButton.textContent="❤️ BUY 1 LIFE — 100";
+lifeButton.disabled=won||failed||lives>=5||coins<100;
+lifeStatus.textContent=lives>=5?"Available after losing a heart":
+coins<100?"Need "+(100-coins)+" more coins":"Available once per mission";
+}
+if(restoredTileThisMission){
+restoreButton.textContent="✓ TILE RESTORED";
+restoreButton.disabled=true;
+restoreStatus.textContent="Used for this mission";
+}else{
+restoreButton.textContent="🔧 RESTORE TILE — 150";
+restoreButton.disabled=won||failed||selectedBrokenTile===null||coins<150;
+restoreStatus.textContent=selectedBrokenTile===null?
+"Select a broken route tile first":
+coins<150?"Need "+(150-coins)+" more coins":
+"Selected tile is ready for restoration";
+}
+}
+function loseLife(index,message){
+let t=tiles[index];
+if(t.broken)return;
+t.broken=true;
+lives--;
+moves++;
+if(selectedBrokenTile===index)selectedBrokenTile=null;
+let button=board.children[index];
+if(button)button.classList.add("cracking");
+updateStats();
+playFail();
+if(lives<=0){
+failureReason="ALL FIVE HEARTS LOST!";
+setTimeout(()=>missionFailed(),400);
+}else{
+setTimeout(()=>{
+render();
+updateShop();
+},400);
+toast(message+" "+lives+" LIVES REMAINING.");
+}
+}
+function moveTile(index){
+if(won||failed)return;
+let t=tiles[index];
+if(!t||t.broken||t.type==="blocked")return;
+if(t.type==="decoy"){
+loseLife(index,"DECOY TILE! TILE DESTROYED.");
+return;
+}
+if(t.correct!==undefined&&t.rot===t.correct){
+loseLife(index,"WRONG MOVE! TILE DESTROYED.");
+return;
+}
+t.rot=(t.rot+1)%4;
+moves++;
+updateStats();
+render();
+playClick();
+if(t.rot===t.correct)toast("CORRECT TILE ALIGNMENT!");
+}
+function ports(t){
+if(!t||t.broken)return 0;
+if(t.type==="source")return (1<<1)|(1<<2);
+if(t.type==="destination")return (1<<0)|(1<<3);
+return maskFor(t.type,t.rot);
+}
+function connectedPair(a,b){
+let d=direction(a,b);
+let od=opposite(d);
+return !!((ports(tiles[a])&(1<<d))&&(ports(tiles[b])&(1<<od)));
+}
+function connected(){
+let start=0,finish=N*N-1;
+let visited=new Set([start]);
+let queue=[start];
+while(queue.length){
+let current=queue.shift();
+if(current===finish)break;
+for(let next of getNeighbors(current)){
+if(visited.has(next))continue;
+if(connectedPair(current,next)){
+visited.add(next);
+queue.push(next);
+}
+}
+}
+if(!visited.has(finish))return false;
+for(let i=0;i<tiles.length;i++){
+if(tiles[i].type==="junction"){
+let count=0;
+for(let n of getNeighbors(i)){
+if(connectedPair(i,n))count++;
+}
+if(count<3)return false;
+}
+}
+for(let edge of solutionEdges){
+if(!connectedPair(edge[0],edge[1]))return false;
+}
+return true;
+}
+function hint(){
+if(won||failed||hintsLeft<=0)return;
+let idx=solution.find(i=>
+tiles[i].type!=="source"&&
+tiles[i].type!=="destination"&&
+!tiles[i].broken&&
+tiles[i].correct!==undefined&&
+tiles[i].rot!==tiles[i].correct
+);
+if(idx===undefined){toast("NO INCORRECT ROUTE TILE FOUND!");return}
+tiles[idx].rot=tiles[idx].correct;
+hintsLeft--;
+moves++;
+selectedIndex=idx;
+updateStats();
+render();
+playClick();
+document.getElementById("hint").disabled=true;
+document.getElementById("hint").textContent="✦ HINT USED";
+toast("ONE TILE CORRECTED!");
+}
+function check(){
+if(won||failed)return;
+if(connected()){
+won=true;
+clearInterval(timer);
+let reward=Math.max(100,500-moves*8-elapsedSeconds*2);
+score+=reward;
+coins+=Math.max(10,50-Math.floor(moves/2));
+updateStats();
+render();
+document.getElementById("hint").disabled=true;
+document.getElementById("check").disabled=true;
+document.getElementById("next").style.display="block";
+playWin();
+toast("LEVEL CLEARED! ENERGY NETWORK CONNECTED!");
+}else{
+playFail();
+toast("NETWORK INCOMPLETE! CHECK YOUR CONNECTIONS!");
+}
+}
+function missionFailed(){
+if(won||failed)return;
+failed=true;
+clearInterval(timer);
+timeLeft=0;
+document.getElementById("time").textContent="00:00";
+document.getElementById("time").classList.add("urgent");
+document.getElementById("failureMessage").innerHTML=
+failureReason+"<br><br>Your mission has ended.<br>Restart to try again.";
+document.getElementById("failureOverlay").style.display="flex";
+document.getElementById("restart").disabled=false;
+document.getElementById("restart").textContent="↻ RESTART MISSION";
+document.getElementById("hint").disabled=true;
+document.getElementById("check").disabled=true;
+render();
+updateShop();
+playFail();
+}
+function startTimer(){
+clearInterval(timer);
+timer=setInterval(()=>{
+if(won||failed){clearInterval(timer);return}
+timeLeft--;
+elapsedSeconds++;
+document.getElementById("time").textContent=formatTime(timeLeft);
+if(timeLeft<=10)document.getElementById("time").classList.add("urgent");
+if(timeLeft<=0){
+failureReason="TIME EXPIRED!";
+missionFailed();
+}
+},1000);
+}
+function updateLives(){
+let el=document.getElementById("lives");
+let output="";
+for(let i=0;i<5;i++){
+output+=i<lives?'<span>❤️</span>':'<span class="life-lost">🖤</span>';
+}
+el.innerHTML=output;
+}
+function updateStats(){
+document.getElementById("level").textContent=
+String(level).padStart(2,"0")+" / 100";
+document.getElementById("score").textContent=score;
+document.getElementById("coins").textContent=coins;
+document.getElementById("moves").textContent=moves;
+document.getElementById("percent").textContent=level+"%";
+document.getElementById("progress").style.width=level+"%";
+updateLives();
+updateShop();
+}
+let toastTimeout;
+function toast(message){
+let el=document.getElementById("toast");
+el.textContent=message;
+el.style.display="block";
+clearTimeout(toastTimeout);
+toastTimeout=setTimeout(()=>{el.style.display="none"},2600);
+}
+/* KEYBOARD CONTROL SYSTEM */
+function moveSelection(rowChange,colChange){
+if(!gameStarted||won||failed)return;
+let row=Math.floor(selectedIndex/N);
+let col=selectedIndex%N;
+row=Math.max(0,Math.min(N-1,row+rowChange));
+col=Math.max(0,Math.min(N-1,col+colChange));
+selectedIndex=row*N+col;
+render();
+}
+function rotateSelected(){
+if(!gameStarted||won||failed)return;
+moveTile(selectedIndex);
+}
+document.addEventListener("keydown",event=>{
+const infoOpen=document.getElementById("infoOverlay").style.display==="flex";
+const failureOpen=document.getElementById("failureOverlay").style.display==="flex";
+if(infoOpen||failureOpen)return;
+if(waitingForControl){
+event.preventDefault();
+if(event.key==="Escape"){
+waitingForControl=null;
+renderSettings();
+return;
+}
+let newKey=event.key;
+if(["Control","Alt","Shift","Meta"].includes(newKey))return;
+let duplicate=Object.keys(controls).find(k=>
+k!==waitingForControl&&
+controls[k].toLowerCase()===newKey.toLowerCase()
+);
+if(duplicate){
+document.getElementById("keyMessage").textContent=
+"That key is already assigned to "+controlNames[duplicate]+". Choose another key.";
+return;
+}
+controls[waitingForControl]=newKey;
+saveControls();
+waitingForControl=null;
+renderSettings();
+toast("CONTROL UPDATED");
+return;
+}
+if(!screens.game.classList.contains("active"))return;
+let key=event.key;
+let handled=true;
+if(key.toLowerCase()===controls.up.toLowerCase())moveSelection(-1,0);
+else if(key.toLowerCase()===controls.down.toLowerCase())moveSelection(1,0);
+else if(key.toLowerCase()===controls.left.toLowerCase())moveSelection(0,-1);
+else if(key.toLowerCase()===controls.right.toLowerCase())moveSelection(0,1);
+else if(key.toLowerCase()===controls.rotate.toLowerCase())rotateSelected();
+else if(key.toLowerCase()===controls.hint.toLowerCase())hint();
+else if(key.toLowerCase()===controls.check.toLowerCase())check();
+else if(key.toLowerCase()===controls.pause.toLowerCase()){
+if(!won&&!failed)clearInterval(timer);
+showScreen("menu");
+}
+else handled=false;
+if(handled)event.preventDefault();
+});
+/* GAME BUTTONS */
+document.getElementById("restart").onclick=()=>{
+if(failed)makePuzzle();
+};
+document.getElementById("failureRestart").onclick=()=>{
+if(failed)makePuzzle();
+};
+document.getElementById("hint").onclick=hint;
+document.getElementById("check").onclick=check;
+document.getElementById("buyLife").onclick=buyLife;
+document.getElementById("restoreTile").onclick=restoreTile;
+document.getElementById("next").onclick=()=>{
+if(!won)return;
+level=level>=100?1:level+1;
+makePuzzle();
+toast("LEVEL "+level+" STARTED!");
+};
+document.getElementById("helpBtn").onclick=()=>{
+showInfo("MINDSHIFT RULES",`
+<p>Connect the green source to the golden destination.</p>
+<p>Click tiles or use your keyboard to rotate them.</p>
+<p>You have five hearts.</p>
+<p>Rotating an already-correct tile costs one heart.</p>
+<p>Clicking a decoy costs one heart.</p>
+<p>You get one hint per mission.</p>
+<p>Buy one life for 100 coins and restore one broken tile for 150 coins. Each is available once per mission.</p>
+<p>Use the Settings menu to customise your keyboard controls.</p>
+`);
+};
+/* AUDIO SYSTEM */
+let audioCtx=null;
+let musicTimer=null;
+let step=0;
+function audio(){
+if(!audioCtx){
+audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+}
+if(audioCtx.state==="suspended")audioCtx.resume();
+}
+function tone(freq,duration,type="sine",volume=.05,delay=0){
+if(!soundOn)return;
+audio();
+let osc=audioCtx.createOscillator();
+let gain=audioCtx.createGain();
+osc.type=type;
+osc.frequency.setValueAtTime(freq,audioCtx.currentTime+delay);
+gain.gain.setValueAtTime(volume,audioCtx.currentTime+delay);
+gain.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+delay+duration);
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start(audioCtx.currentTime+delay);
+osc.stop(audioCtx.currentTime+delay+duration+.02);
+}
+function beat(){
+if(!musicOn)return;
+audio();
+let bass=[55,55,73.4,65.4,55,82.4,73.4,65.4];
+let n=step%8;
+let t=audioCtx.currentTime;
+let osc=audioCtx.createOscillator();
+let gain=audioCtx.createGain();
+osc.type="sawtooth";
+osc.frequency.setValueAtTime(bass[n],t);
+osc.frequency.exponentialRampToValueAtTime(bass[n]*.72,t+.13);
+gain.gain.setValueAtTime(.12,t);
+gain.gain.exponentialRampToValueAtTime(.001,t+.18);
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start(t);
+osc.stop(t+.2);
+if(n%2===0)tone(110,.045,"square",.025);
+if(n===2||n===6)tone(1800,.035,"triangle",.018);
+if(n===4)tone(220,.08,"triangle",.025);
+step++;
+}
+function setMusic(enabled){
+musicOn=enabled;
+if(musicOn){
+audio();
+beat();
+clearInterval(musicTimer);
+musicTimer=setInterval(beat,190);
+document.getElementById("musicBtn").textContent="♫ ON";
+}else{
+clearInterval(musicTimer);
+document.getElementById("musicBtn").textContent="♫";
+}
+}
+document.getElementById("musicBtn").onclick=()=>{
+setMusic(!musicOn);
+toast(musicOn?"FUNK BEAT ON":"MUSIC OFF");
+};
+document.getElementById("soundBtn").onclick=()=>{
+soundOn=!soundOn;
+document.getElementById("soundBtn").textContent=soundOn?"🔊":"🔇";
+toast(soundOn?"SOUND EFFECTS ON":"SOUND EFFECTS OFF");
+};
+function playClick(){tone(360,.045,"sine",.035)}
+function playWin(){
+tone(523,.18,"triangle",.07);
+tone(659,.18,"triangle",.07,.15);
+tone(784,.3,"triangle",.08,.3);
+}
+function playFail(){tone(180,.14,"sawtooth",.04)}
+</script>
+</body>
+</html>
+
